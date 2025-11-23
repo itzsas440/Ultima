@@ -1,0 +1,282 @@
+@page "/tareas"
+@using Ultima.Models
+@using Ultima.Repositories
+@inject ITareaRepository TareaRepository
+@inject IUsuarioRepository UsuarioRepository
+@rendermode InteractiveServer
+
+<PageTitle>Mis Tareas</PageTitle>
+
+<h3>Gestión de Tareas</h3>
+
+<div class="row mb-3">
+    <div class="col">
+        <button class="btn btn-primary" @onclick="MostrarFormularioNuevaTarea">
+            <i class="bi bi-plus-circle"></i> Nueva Tarea
+        </button>
+    </div>
+</div>
+
+@if (mostrarFormulario)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5 class="card-title">@(tareaEditando?.Id > 0 ? "Editar Tarea" : "Nueva Tarea")</h5>
+            <EditForm Model="tareaEditando" OnValidSubmit="GuardarTarea">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label class="form-label">Título</label>
+                    <InputText class="form-control" @bind-Value="tareaEditando!.Titulo" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Descripción</label>
+                    <InputTextArea class="form-control" @bind-Value="tareaEditando.Descripcion" rows="3" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Fecha de Vencimiento</label>
+                    <InputDate class="form-control" @bind-Value="tareaEditando.FechaVencimiento" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Prioridad</label>
+                    <InputSelect class="form-select" @bind-Value="tareaEditando.Prioridad">
+                        @foreach (var prioridad in Enum.GetValues<Prioridad>())
+                        {
+                            <option value="@prioridad">@prioridad</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <div class="mb-3 form-check">
+                    <InputCheckbox class="form-check-input" @bind-Value="tareaEditando.Completada" id="completada" />
+                    <label class="form-check-label" for="completada">
+                        Completada
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-success">Guardar</button>
+                <button type="button" class="btn btn-secondary" @onclick="CancelarEdicion">Cancelar</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@if (cargando)
+{
+    <div class="text-center">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+}
+else if (tareas != null && tareas.Any())
+{
+    <div class="row">
+        <div class="col-md-6">
+            <h4>Tareas Pendientes</h4>
+            @foreach (var tarea in tareas.Where(t => !t.Completada))
+            {
+                <div class="card mb-2 @ObtenerClasePrioridad(tarea.Prioridad)">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            @tarea.Titulo
+                            <span class="badge bg-@ObtenerColorPrioridad(tarea.Prioridad)">@tarea.Prioridad</span>
+                        </h5>
+                        @if (!string.IsNullOrEmpty(tarea.Descripcion))
+                        {
+                            <p class="card-text">@tarea.Descripcion</p>
+                        }
+                        @if (tarea.FechaVencimiento.HasValue)
+                        {
+                            <p class="card-text">
+                                <small class="text-muted">
+                                    Vence: @tarea.FechaVencimiento.Value.ToString("dd/MM/yyyy")
+                                    @if (tarea.FechaVencimiento < DateTime.Now)
+                                    {
+                                        <span class="badge bg-danger">VENCIDA</span>
+                                    }
+                                </small>
+                            </p>
+                        }
+                        <button class="btn btn-sm btn-success" @onclick="() => MarcarComoCompletada(tarea)">
+                            <i class="bi bi-check-circle"></i> Completar
+                        </button>
+                        <button class="btn btn-sm btn-warning" @onclick="() => EditarTarea(tarea)">
+                            <i class="bi bi-pencil"></i> Editar
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => EliminarTarea(tarea)">
+                            <i class="bi bi-trash"></i> Eliminar
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-md-6">
+            <h4>Tareas Completadas</h4>
+            @foreach (var tarea in tareas.Where(t => t.Completada))
+            {
+                <div class="card mb-2 bg-light">
+                    <div class="card-body">
+                        <h5 class="card-title text-decoration-line-through">@tarea.Titulo</h5>
+                        @if (!string.IsNullOrEmpty(tarea.Descripcion))
+                        {
+                            <p class="card-text">@tarea.Descripcion</p>
+                        }
+                        <button class="btn btn-sm btn-danger" @onclick="() => EliminarTarea(tarea)">
+                            <i class="bi bi-trash"></i> Eliminar
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        No tienes tareas registradas. ¡Crea tu primera tarea!
+    </div>
+}
+
+@code {
+    private List<Tarea>? tareas;
+    private Tarea? tareaEditando;
+    private bool mostrarFormulario = false;
+    private bool cargando = true;
+    private int usuarioIdActual = 1; // Por ahora usamos un ID fijo, en producción vendría de la autenticación
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarTareas();
+    }
+
+    private async Task CargarTareas()
+    {
+        cargando = true;
+        var listaTareas = await TareaRepository.GetByUsuarioIdAsync(usuarioIdActual);
+        tareas = listaTareas.ToList();
+        cargando = false;
+    }
+
+    private void MostrarFormularioNuevaTarea()
+    {
+        tareaEditando = new Tarea
+        {
+            UsuarioId = usuarioIdActual,
+            FechaCreacion = DateTime.Now,
+            Prioridad = Prioridad.Media
+        };
+        mostrarFormulario = true;
+    }
+
+    private async Task EditarTarea(Tarea tarea)
+    {
+        // Obtener la tarea desde la BD para asegurar que esté rastreada
+        var tareaDb = await TareaRepository.GetByIdAsync(tarea.Id);
+        if (tareaDb != null)
+        {
+            tareaEditando = tareaDb;
+            mostrarFormulario = true;
+        }
+    }
+
+    private async Task GuardarTarea()
+    {
+        try
+        {
+            if (tareaEditando != null)
+            {
+                if (tareaEditando.Id == 0)
+                {
+                    // Nueva tarea
+                    await TareaRepository.AddAsync(tareaEditando);
+                    await TareaRepository.SaveChangesAsync();
+                }
+                else
+                {
+                    // Actualizar tarea existente
+                    await TareaRepository.UpdateAsync(tareaEditando);
+                    await TareaRepository.SaveChangesAsync();
+                }
+                
+                await CargarTareas();
+                CancelarEdicion();
+            }
+        }
+        catch (Exception ex)
+        {
+            // Log del error (por ahora solo en consola)
+            Console.WriteLine($"Error al guardar: {ex.Message}");
+        }
+    }
+
+    private async Task MarcarComoCompletada(Tarea tarea)
+    {
+        try
+        {
+            var tareaDb = await TareaRepository.GetByIdAsync(tarea.Id);
+            if (tareaDb != null)
+            {
+                tareaDb.Completada = true;
+                await TareaRepository.UpdateAsync(tareaDb);
+                await TareaRepository.SaveChangesAsync();
+                await CargarTareas();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al completar: {ex.Message}");
+        }
+    }
+
+    private async Task EliminarTarea(Tarea tarea)
+    {
+        try
+        {
+            var tareaDb = await TareaRepository.GetByIdAsync(tarea.Id);
+            if (tareaDb != null)
+            {
+                await TareaRepository.DeleteAsync(tareaDb);
+                await TareaRepository.SaveChangesAsync();
+                await CargarTareas();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al eliminar: {ex.Message}");
+        }
+    }
+
+    private void CancelarEdicion()
+    {
+        tareaEditando = null;
+        mostrarFormulario = false;
+    }
+
+    private string ObtenerClasePrioridad(Prioridad prioridad)
+    {
+        return prioridad switch
+        {
+            Prioridad.Urgente => "border-danger",
+            Prioridad.Alta => "border-warning",
+            _ => ""
+        };
+    }
+
+    private string ObtenerColorPrioridad(Prioridad prioridad)
+    {
+        return prioridad switch
+        {
+            Prioridad.Urgente => "danger",
+            Prioridad.Alta => "warning",
+            Prioridad.Media => "info",
+            Prioridad.Baja => "secondary",
+            _ => "secondary"
+        };
+    }
+}

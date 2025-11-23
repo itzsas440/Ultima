@@ -1,0 +1,211 @@
+@page "/personas"
+@using Ultima.Models
+@using Ultima.Repositories
+@inject IContactoRepository ContactoRepository
+@rendermode InteractiveServer
+
+<PageTitle>Personas</PageTitle>
+
+<h3>Personas</h3>
+
+<div class="row mb-3">
+    <div class="col">
+        <button class="btn btn-success" @onclick="MostrarFormularioNuevoContacto">
+            <i class="bi bi-plus-circle"></i> Agregar persona
+        </button>
+    </div>
+</div>
+
+@if (mostrarFormulario)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5 class="card-title">@(contactoEditando?.Id > 0 ? "Editar Persona" : "Nueva Persona")</h5>
+            <EditForm Model="contactoEditando" OnValidSubmit="GuardarContacto">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Nombre</label>
+                        <InputText class="form-control" @bind-Value="contactoEditando!.Nombre" placeholder="Nombre" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Apellido</label>
+                        <InputText class="form-control" @bind-Value="contactoEditando.Apellido" placeholder="Apellido" />
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Correo</label>
+                        <InputText type="email" class="form-control" @bind-Value="contactoEditando.Email" placeholder="correo@ejemplo.com" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Teléfono</label>
+                        <InputText class="form-control" @bind-Value="contactoEditando.Telefono" placeholder="312 312 04" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Dirección</label>
+                    <InputText class="form-control" @bind-Value="contactoEditando.Direccion" placeholder="Dirección completa" />
+                </div>
+
+                <button type="submit" class="btn btn-success">Guardar</button>
+                <button type="button" class="btn btn-secondary" @onclick="CancelarEdicion">Cancelar</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@if (cargando)
+{
+    <div class="text-center">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+}
+else if (contactos != null && contactos.Any())
+{
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Teléfono</th>
+                    <th>Clasificación</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var contacto in contactos)
+                {
+                    <tr>
+                        <td>@contacto.Nombre @contacto.Apellido</td>
+                        <td>@contacto.Email</td>
+                        <td>@contacto.Telefono</td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(contacto.Direccion))
+                            {
+                                <span class="badge bg-info">Con dirección</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Sin dirección</span>
+                            }
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-link text-secondary" @onclick="() => EditarContacto(contacto)" title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-link text-danger" @onclick="() => EliminarContacto(contacto)" title="Eliminar">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        No tienes contactos registrados. ¡Agrega tu primer contacto!
+    </div>
+}
+
+@code {
+    private List<Contacto>? contactos;
+    private Contacto? contactoEditando;
+    private bool mostrarFormulario = false;
+    private bool cargando = true;
+    private int usuarioIdActual = 1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarContactos();
+    }
+
+    private async Task CargarContactos()
+    {
+        cargando = true;
+        var listaContactos = await ContactoRepository.GetByUsuarioIdAsync(usuarioIdActual);
+        contactos = listaContactos.OrderBy(c => c.Nombre).ThenBy(c => c.Apellido).ToList();
+        cargando = false;
+    }
+
+    private void MostrarFormularioNuevoContacto()
+    {
+        contactoEditando = new Contacto
+        {
+            UsuarioId = usuarioIdActual,
+            FechaCreacion = DateTime.Now
+        };
+        mostrarFormulario = true;
+    }
+
+    private async Task EditarContacto(Contacto contacto)
+    {
+        var contactoDb = await ContactoRepository.GetByIdAsync(contacto.Id);
+        if (contactoDb != null)
+        {
+            contactoEditando = contactoDb;
+            mostrarFormulario = true;
+        }
+    }
+
+    private async Task GuardarContacto()
+    {
+        try
+        {
+            if (contactoEditando != null)
+            {
+                if (contactoEditando.Id == 0)
+                {
+                    await ContactoRepository.AddAsync(contactoEditando);
+                    await ContactoRepository.SaveChangesAsync();
+                }
+                else
+                {
+                    await ContactoRepository.UpdateAsync(contactoEditando);
+                    await ContactoRepository.SaveChangesAsync();
+                }
+                
+                await CargarContactos();
+                CancelarEdicion();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al guardar: {ex.Message}");
+        }
+    }
+
+    private async Task EliminarContacto(Contacto contacto)
+    {
+        try
+        {
+            var contactoDb = await ContactoRepository.GetByIdAsync(contacto.Id);
+            if (contactoDb != null)
+            {
+                await ContactoRepository.DeleteAsync(contactoDb);
+                await ContactoRepository.SaveChangesAsync();
+                await CargarContactos();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al eliminar: {ex.Message}");
+        }
+    }
+
+    private void CancelarEdicion()
+    {
+        contactoEditando = null;
+        mostrarFormulario = false;
+    }
+}

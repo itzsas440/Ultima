@@ -1,0 +1,183 @@
+# ========================================
+# GUÍA RÁPIDA PARA SUBIR A GITHUB
+# ========================================
+
+## OPCIÓN 1: USAR GIT POR COMANDO (RECOMENDADO)
+
+### 1. Instalar Git (si no lo tienes)
+   - Descarga desde: https://git-scm.com/download/win
+   - Instala con opciones por defecto
+
+### 2. Crear repositorio en GitHub
+   - Ve a: https://github.com
+   - Clic en "+" ? "New repository"
+   - Nombre: Ultima
+   - Descripción: Sistema de gestión personal con Blazor
+   - Público o Privado (tu eliges)
+   - NO marques "Initialize with README"
+   - Clic en "Create repository"
+   - COPIA la URL (ejemplo: https://github.com/TU_USUARIO/Ultima.git)
+
+### 3. Abrir Terminal en la carpeta del proyecto
+   - Ve a: C:\Users\juanm\source\repos\Ultima
+   - Clic derecho en la carpeta vacía
+   - Selecciona "Open in Terminal" o "Git Bash Here"
+
+### 4. Ejecutar estos comandos UNO POR UNO:
+
+```bash
+# Configurar tu nombre (solo la primera vez)
+git config --global user.name "TU NOMBRE"
+
+# Configurar tu email (solo la primera vez)
+git config --global user.email "tu_email@ejemplo.com"
+
+# Inicializar repositorio
+git init
+
+# Agregar todos los archivos
+git add .
+
+# Crear commit inicial
+git commit -m "Initial commit - Proyecto Ultima"
+
+# Cambiar a rama main
+git branch -M main
+
+# Conectar con GitHub (REEMPLAZA TU_USUARIO con tu usuario de GitHub)
+git remote add origin https://github.com/TU_USUARIO/Ultima.git
+
+# Subir a GitHub
+git push -u origin main
+```
+
+### 5. ¡LISTO! Tu proyecto está en GitHub ??
+
+
+## OPCIÓN 2: USAR VISUAL STUDIO (MÁS FÁCIL)
+
+### 1. En Visual Studio:
+   - Abre tu solución Ultima
+   - Ve a: Git ? Create Git Repository
+   - Selecciona "GitHub"
+   - Inicia sesión con tu cuenta de GitHub
+   - Nombre del repositorio: Ultima
+   - Descripción: Sistema de gestión personal con Blazor
+   - Público o Privado
+   - Clic en "Create and Push"
+
+### 2. ¡LISTO! Visual Studio hace todo automáticamente ??
+
+
+## OPCIÓN 3: USAR GITHUB DESKTOP (MÁS VISUAL)
+
+### 1. Descargar GitHub Desktop
+   - Ve a: https://desktop.github.com/
+   - Descarga e instala
+
+### 2. En GitHub Desktop:
+   - File ? Add Local Repository
+   - Selecciona: C:\Users\juanm\source\repos\Ultima
+   - Publish Repository
+   - Nombre: Ultima
+   - Descripción: Sistema de gestión personal con Blazor
+   - Keep code private (opcional)
+   - Publish Repository
+
+### 3. ¡LISTO! GitHub Desktop sube todo automáticamente ??
+
+
+## COMANDOS ÚTILES PARA EL FUTURO
+
+Una vez que tu repositorio esté en GitHub, para subir cambios futuros:
+
+```bash
+# Ver qué archivos cambiaron
+git status
+
+# Agregar cambios
+git add .
+
+# Guardar cambios con mensaje
+git commit -m "Descripción de los cambios"
+
+# Subir a GitHub
+git push
+```
+
+
+## VERIFICAR QUE TODO ESTÁ BIEN
+
+1. Ve a: https://github.com/TU_USUARIO/Ultima
+2. Deberías ver todos tus archivos
+3. El README.md se muestra automáticamente
+
+## COMPARTIR TU PROYECTO
+
+Tu proyecto estará en:
+https://github.com/TU_USUARIO/Ultima
+
+Puedes compartir este link con:
+- Tu profesor
+- Compañeros
+- En tu CV
+- En LinkedIn
+
+
+## CLONAR TU PROYECTO EN OTRA COMPUTADORA
+
+Si quieres descargar tu proyecto en otra PC:
+
+```bash
+git clone https://github.com/TU_USUARIO/Ultima.git
+cd Ultima
+dotnet restore
+dotnet run
+```
+
+
+## PROBLEMAS COMUNES
+
+### Error: "Git no se reconoce como comando"
+- Instala Git desde: https://git-scm.com/download/win
+- Reinicia la terminal
+
+### Error: "Permission denied"
+- Verifica tu usuario y contraseña de GitHub
+- O configura SSH keys
+
+### Error: "Repository already exists"
+- El repositorio ya existe en GitHub
+- Usa otro nombre o elimina el repositorio existente
+
+### Error: "Failed to push"
+- Verifica que la URL sea correcta
+- Verifica tu conexión a internet
+- Verifica que tengas permisos en el repositorio
+
+
+## ARCHIVOS QUE SE SUBIRÁN
+
+? Código fuente (.cs, .razor)
+? Configuración (appsettings.json, Program.cs)
+? Proyecto (.csproj)
+? Documentación (.md, .txt)
+? Scripts SQL (.sql)
+? Scripts de instalación (.bat, .ps1)
+
+? NO SE SUBIRÁN (gracias al .gitignore):
+? Carpetas bin/
+? Carpetas obj/
+? Archivos temporales
+? Carpeta .vs/
+? Archivos de usuario
+
+
+## ¿NECESITAS AYUDA?
+
+- Documentación de Git: https://git-scm.com/doc
+- Guía de GitHub: https://guides.github.com/
+- YouTube: "Cómo subir un proyecto a GitHub"
+
+
+¡Buena suerte! ??
